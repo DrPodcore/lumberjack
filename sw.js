@@ -1,5 +1,5 @@
 /* Keeps Lumberjack working with no signal: fresh files when online, the saved copy when not. */
-var PRE="lumberjack-",CACHE=PRE+"v1";
+var PRE="lumberjack-",CACHE=PRE+"v2";
 var FILES=["./","app.js","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","fonts/alfa-slab-one-latin-400-normal.woff2","fonts/barlow-latin-400-normal.woff2","fonts/barlow-latin-600-normal.woff2","fonts/barlow-latin-700-normal.woff2","fonts/barlow-condensed-latin-600-normal.woff2","fonts/barlow-condensed-latin-700-normal.woff2"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf(PRE)===0&&n!==CACHE}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}))});

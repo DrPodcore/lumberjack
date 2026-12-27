@@ -32,7 +32,7 @@ var ALTS={
  "l-calf":[["Standing calf machine","total"],["Seated calf machine","side"],["Calf press on the leg press","total"]],
  "l-knee":[["Ab crunch machine","total"],["Cable crunch","total"]]
 };
-var S={active:null,history:[],plan:null,backupAt:0,tipOff:0},shown=null,swapOpen=null,editDay="chest",uid=0;
+var S={active:null,history:[],plan:null,backupAt:0,tipOff:0},shown=null,swapOpen=null,editDay="chest",uid=0,installer=null;
 
 /* ---------- helpers ---------- */
 function $(id){return document.getElementById(id)}
@@ -294,6 +294,7 @@ var ACT={
   function no(){t.focus();t.select();m.textContent="Copy was blocked. The log is selected below: copy it by hand."}
   try{navigator.clipboard.writeText(t.value).then(function(){m.textContent="Copied."},no)}catch(e){no()}
  },
+ install:function(){var p=installer;if(!p)return;installer=null;$("install").hidden=true;p.prompt()},
  "tip-off":function(){S.tipOff=1;save();$("tip").hidden=true},
  edit:function(){renderEdit();show("edit")},
  tab:function(b){editDay=b.dataset.day;renderEdit()},
@@ -343,6 +344,9 @@ $("add-form").addEventListener("submit",function(e){
  e.preventDefault();var n=$("add-name").value.trim(),ses=S.active;if(!n||!ses)return;
  var x=L(newId("x"),n,3,8,12,60,90);ses.custom.push(x);ses.open=x.id;$("add-name").value="";save();renderSession();
 });
+/* Android Chrome offers its own install dialog; hold it for the Install button. */
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();installer=e;$("install").hidden=false});
+window.addEventListener("appinstalled",function(){installer=null;$("install").hidden=true;S.tipOff=1;save();$("tip").hidden=true;msg("Installed. Close this tab and open Lumberjack from its icon.")});
 load();save();renderHome();show("home");setInterval(tick,1000);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 })();

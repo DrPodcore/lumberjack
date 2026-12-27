@@ -9,7 +9,7 @@ Log each set as you lift, time your rest, and see when to add weight. Free, with
 Put it on your home screen before you log anything, then always open it from that icon.
 
 - **iPhone:** open the link in Safari, tap Share, then Add to Home Screen.
-- **Android:** open the link in Chrome, then use the menu to choose Add to Home screen or Install app.
+- **Android:** open the link in Chrome, then tap Install Lumberjack on the page. If that button is missing, use the ⋮ menu and choose Add to Home screen or Install app.
 
 Safari can erase a site's saved data after a week without a visit. Home screen apps are exempt.
 
