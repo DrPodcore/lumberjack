@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumberjack, the lift logger</title>
+<meta name="description" content="Log your lifts, time your rest, know when to add weight. Your log stays on your phone.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Lumberjack">
+<meta name="theme-color" content="#1B211D">
+<style>
+@font-face{font-family:"Alfa Slab One";font-weight:400;font-display:swap;src:url(fonts/alfa-slab-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+/* Plan: flannel and timber. Buffalo plaid carries the boldness in one band; everything else is quiet birch and pine. One column, thumb-sized controls. */
+:root{--bg:#E9ECE3;--surface:#F8F9F4;--ink:#1B211D;--muted:#5C665F;--line:#C9CFC3;--plaid:#B3261E;--pine:#1F5A41;--on-pine:#F4F7F0;--good:#1F6B45;--warn:#9A5B00;--warn-bg:#F6E7C8;--good-bg:#D9EBDD;--display:"Alfa Slab One","Rockwell","Georgia",serif;--body:"Barlow","Helvetica Neue",Arial,sans-serif;--cond:"Barlow Condensed","Arial Narrow",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111613;--surface:#1B231F;--ink:#E8ECE3;--muted:#9AA69D;--line:#33403A;--plaid:#C23A30;--pine:#3F9A72;--on-pine:#08130E;--good:#6FCB98;--warn:#E8B45A;--warn-bg:#3A2E14;--good-bg:#173224}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111613;--surface:#1B231F;--ink:#E8ECE3;--muted:#9AA69D;--line:#33403A;--plaid:#C23A30;--pine:#3F9A72;--on-pine:#08130E;--good:#6FCB98;--warn:#E8B45A;--warn-bg:#3A2E14;--good-bg:#173224}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%;padding-bottom:110px}
+h1,h2,h3{margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.btn{min-height:48px;padding:0 18px;border-radius:8px;border:2px solid var(--pine);background:var(--pine);color:var(--on-pine);font:700 18px var(--cond);letter-spacing:.04em;text-transform:uppercase}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn[data-armed]{background:var(--plaid);border-color:var(--plaid);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.plaid{background-color:var(--plaid);background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.58) 0 22px,transparent 22px 44px),repeating-linear-gradient(90deg,rgba(0,0,0,.58) 0 22px,transparent 22px 44px)}
+header.plaid{padding:26px 16px 30px}
+body[data-view="edit"] header.plaid,body[data-view="session"] header.plaid,body[data-view="summary"] header.plaid{padding:0;height:14px}
+body[data-view="edit"] .patch,body[data-view="session"] .patch,body[data-view="summary"] .patch{display:none}
+.patch{max-width:528px;margin:0 auto;background:var(--surface);border:2px dashed var(--ink);outline:6px solid var(--surface);border-radius:4px;padding:14px 16px 12px;display:flex;gap:14px;align-items:center}
+.patch svg{flex:none;width:52px;height:52px}
+.patch h1{font:400 34px/1 var(--display);letter-spacing:.01em}
+.patch p{margin:4px 0 0;font:600 15px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+</style>
+<header class="plaid">
+  <div class="patch">
+    <svg viewBox="0 0 64 64" overflow="visible" aria-hidden="true"><g transform="rotate(28 32 32)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M23 5h6l1 26c0 10-2 18 1 29l-7 2c-3-11-1-21-1-31z" fill="#B9824A"/><path d="M17 9h15c7 0 13-3 18-9 7 11 7 25 0 36-5-8-11-12-18-12H17z" fill="var(--plaid)"/><path d="M50 0c7 11 7 25 0 36l-5-6c4-8 4-17 0-25z" fill="#EEF2F3"/></g></svg>
+    <div><h1>Lumberjack</h1><p>The lift logger</p></div>
+  </div>
+</header>
+
+<style>
+#warn{margin:14px 0 0;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-weight:600;border-left:5px solid var(--warn)}
+.eyebrow{font:700 14px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+.days{display:grid;gap:10px}
+#tip{margin:16px 0 0;padding:14px 16px;border-radius:8px;background:var(--surface);border:2px solid var(--plaid)}
+#tip b{font:700 20px/1.2 var(--cond)}
+#tip p{margin:8px 0}
+.btn:disabled{opacity:.4;cursor:default}
+.day{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;text-align:left;width:100%;min-height:76px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-left:8px solid var(--pine);border-radius:8px}
+.day b{font:400 26px/1.1 var(--display)}
+.day span{color:var(--muted);font-size:14px;grid-column:1}
+.day i{grid-row:1/3;grid-column:2;font:700 16px var(--cond);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--pine)}
+.day.resume{border-left-color:var(--plaid)}
+.day.resume i{color:var(--plaid)}
+#home-msg{color:var(--warn);font-weight:600;margin:10px 0 0}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hist li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 8px 8px 14px}
+.hist small{display:block;color:var(--muted)}
+.hb{display:flex;gap:6px;flex:none}
+.hist .btn{min-height:40px;font-size:15px;padding:0 12px}
+.empty{color:var(--muted);margin:0}
+.sync{margin:12px 0 0;font:600 14px var(--cond);letter-spacing:.06em;color:var(--muted)}
+.sync.ok{color:var(--good)}
+.sync.err,.sync.off{color:var(--warn)}
+</style>
+<section id="home" class="wrap">
+  <p id="warn" hidden>This browser is not saving your log. If you are in a private window, open the link in a normal one.</p>
+  <div id="tip" hidden>
+    <b>Do this first: put Lumberjack on your home screen</b>
+    <p><strong>iPhone:</strong> open this page in Safari, tap Share, then Add to Home Screen.<br><strong>Android:</strong> open the Chrome menu, then Add to Home screen or Install app.</p>
+    <p>Then always open it from that icon. The icon and the browser can keep separate logs, and Safari can erase a log you have not opened for a week.</p>
+    <button class="btn ghost" data-act="tip-off">Got it</button>
+  </div>
+  <div id="resume-box"></div>
+  <p class="eyebrow">Pick today's stack</p>
+  <div class="days" id="days"></div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="edit">Edit the plan</button></div>
+  <p id="home-msg" role="status" hidden></p>
+  <p class="eyebrow">Woodpile: past sessions</p>
+  <ul class="hist" id="hist"></ul>
+  <p class="empty" id="hist-empty">Nothing split yet. Finished sessions stack up here.</p>
+  <p class="eyebrow">Backup</p>
+  <p class="empty" id="backup-note"></p>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="backup">Back up</button><button class="btn ghost" data-act="restore">Restore</button></div>
+  <input type="file" id="restore-file" accept=".json,application/json" hidden aria-label="Backup file">
+</section>
+
+<style>
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 10px}
+.bar h2{font:400 26px/1 var(--display)}
+.bar p{margin:2px 0 0;color:var(--muted);font:600 15px var(--cond);letter-spacing:.06em}
+.ex{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:0 0 8px;overflow:hidden}
+.ex.done{border-left:8px solid var(--good)}
+.ex-head{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px;min-height:60px}
+.ex-head b{display:flex;justify-content:space-between;gap:8px;font:700 20px/1.15 var(--cond);letter-spacing:.01em}
+.ex-head b em{font-style:normal;font-size:14px;color:var(--good);letter-spacing:.08em;text-transform:uppercase;flex:none}
+.ex-head span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:600 15px var(--cond);padding:2px 9px;border-radius:999px;background:var(--good-bg);color:var(--good);border:1px solid transparent}
+.chip.w{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.ex-body{border-top:1px dashed var(--line);padding:12px 14px 14px;display:grid;gap:12px}
+.note{margin:0;font-size:14px;color:var(--warn);font-weight:600}
+.eqn{font:700 14px var(--cond);color:var(--muted);align-self:center}
+.swapbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.swapbar span{font-weight:600}
+.swapbar .btn{min-height:44px;font-size:15px;padding:0 14px;flex:none}
+.swap{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.opt{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:48px;padding:6px 12px;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:8px;font-weight:600}
+.opt small{color:var(--muted);font-weight:500;text-align:right}
+.opt[aria-pressed="true"]{border-color:var(--pine)}
+.typed{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.typed input{grid-column:1/-1}
+.typed input,.typed select{min-width:0;min-height:48px;border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:0 12px;font:inherit}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{display:block;font:700 13px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.step{display:grid;grid-template-columns:44px 1fr 44px;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}
+.step button{border:0;background:none;font:700 24px var(--cond);min-height:52px}
+.step input{width:100%;min-width:0;border:0;background:var(--surface);text-align:center;font:700 24px var(--cond);padding:0;-moz-appearance:textfield}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row .btn{flex:1 1 150px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--pine)}
+.err{margin:0;color:var(--plaid);font-weight:600}
+.add{display:flex;gap:8px;margin:14px 0 0}
+.add input{flex:1;min-width:0;min-height:48px;border:2px solid var(--line);border-radius:8px;background:var(--surface);padding:0 12px}
+</style>
+<section id="session" class="wrap" hidden>
+  <div class="bar">
+    <div><h2 id="s-title">Chest day</h2><p>On the clock <span class="num" id="s-clock">0:00</span></p></div>
+    <button class="btn ghost" data-act="finish" data-confirm="Tap again to finish">Finish</button>
+  </div>
+  <div id="ex-list"></div>
+  <form class="add" id="add-form">
+    <input id="add-name" type="text" maxlength="40" placeholder="Off-plan lift, e.g. cable fly" aria-label="Name of a lift to add">
+    <button class="btn ghost" type="submit">Add lift</button>
+  </form>
+</section>
+
+<style>
+#rest{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:3px solid var(--plaid);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+#rest.ready{border-top-color:var(--good)}
+#rest .in{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:14px}
+#rest svg{width:64px;height:64px;flex:none}
+#rest .rings circle{fill:none;stroke:var(--line);stroke-width:1.5}
+#rest .track{fill:none;stroke:var(--line);stroke-width:5}
+#rest .prog{fill:none;stroke:var(--plaid);stroke-width:5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:30px 30px;transition:stroke-dashoffset .9s linear}
+#rest.ready .prog{stroke:var(--good)}
+#rest b{font:700 34px/1 var(--cond);display:block}
+#rest span{color:var(--muted);font-size:14px}
+#rest em{font-style:normal;margin-left:auto;font:700 15px var(--cond);letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
+#rest.ready em{background:var(--good-bg);color:var(--good)}
+</style>
+<aside id="rest" hidden aria-live="off">
+  <div class="in">
+    <svg viewBox="0 0 60 60" aria-hidden="true"><g class="rings"><circle cx="30" cy="30" r="5"/><circle cx="30" cy="30" r="11"/><circle cx="30" cy="30" r="17"/></g><circle class="track" cx="30" cy="30" r="25"/><circle class="prog" id="rest-prog" cx="30" cy="30" r="25" stroke-dasharray="157.08" stroke-dashoffset="157.08"/></svg>
+    <div><b class="num" id="rest-time">0:00</b><span id="rest-target">Rest target 2 to 3 min</span></div>
+    <em id="rest-state">Resting</em>
+  </div>
+</aside>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font:700 28px/1 var(--cond)}
+.tile span{font-size:13px;color:var(--muted)}
+.sx{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 8px}
+.sx h3{font:700 19px var(--cond)}
+.sx p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.flags{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.flags li{font-size:14px;font-weight:600;padding:6px 10px;border-radius:6px;border-left:5px solid var(--warn);background:var(--warn-bg);color:var(--warn)}
+.flags li.good{border-left-color:var(--good);background:var(--good-bg);color:var(--good)}
+#log-text{width:100%;height:180px;margin:10px 0 0;border:2px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px}
+#copy-msg{margin:8px 0 0;font-weight:600;color:var(--good)}
+</style>
+<style>
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.pe{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 10px;display:grid;gap:10px}
+.pe label{display:grid;gap:4px;align-content:end;font:600 14px var(--cond);color:var(--muted);min-width:0}
+.pe input,.pe select{width:100%;min-width:0;min-height:46px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;font:600 16px var(--body)}
+.pe .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pe label:has(select){grid-column:1/-1}
+.pe .row .btn{flex:1 1 80px;min-height:44px;font-size:15px;padding:0 8px}
+</style>
+<section id="edit" class="wrap" hidden>
+  <div class="bar">
+    <div><h2>Your plan</h2><p>Saves as you go</p></div>
+    <button class="btn ghost" data-act="home">Done</button>
+  </div>
+  <div id="tabs"></div>
+  <p class="empty" style="margin-bottom:12px">Changes start with your next session. To swap one lift for a different one for good, remove it and add the new one, so their weights stay separate.</p>
+  <div id="plan-list"></div>
+  <div class="row"><button class="btn" data-act="plan-add">Add lift</button><button class="btn ghost" data-act="plan-add" data-timed="1">Add cardio</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="plan-reset" data-confirm="Tap again to reset this day">Reset this day</button></div>
+</section>
+
+<section id="summary" class="wrap" hidden>
+  <div class="bar">
+    <div><h2 id="m-title">Chest day, stacked</h2><p id="m-sub"></p></div>
+    <button class="btn ghost" data-act="home">Days</button>
+  </div>
+  <div class="tiles">
+    <div class="tile"><b class="num" id="m-total">0</b><span>minutes total</span></div>
+    <div class="tile"><b class="num" id="m-sets">0</b><span>sets logged</span></div>
+    <div class="tile"><b class="num" id="m-rest">0:00</b><span>average rest</span></div>
+  </div>
+  <div id="m-list"></div>
+  <p id="m-saved" class="sync ok"></p>
+  <div class="row"><button class="btn" data-act="copy">Copy session</button></div>
+  <p id="copy-msg" hidden></p>
+  <textarea id="log-text" readonly aria-label="Session log as text"></textarea>
+  <div class="row" style="margin-top:14px"><button class="btn ghost" id="m-del" data-act="del" data-confirm="Tap again to delete">Delete this log</button></div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
